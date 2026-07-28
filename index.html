@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarjeta de Presentación Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Poppins:wght@300;400&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f4e9e1; /* Tono de fondo suave */
+        }
+        .font-serif-elegant {
+            font-family: 'Playfair Display', serif;
+        }
+        .card-container {
+            max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            background: linear-gradient(180deg, rgba(255,255,255,0.7) 0%, rgba(255,255,255,1) 30%);
+            border: 1px solid #d1d5db; /* Borde gris claro */
+        }
+        .profile-image-container {
+            position: relative;
+            height: 250px;
+        }
+        .profile-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            mask-image: linear-gradient(to top, transparent 0%, black 50%);
+            -webkit-mask-image: linear-gradient(to top, transparent 0%, black 50%);
+        }
+        .profile-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: #4a3b31;
+        }
+        .link-button {
+            background: linear-gradient(45deg, #1e40af, #3b82f6); /* Azul Rey */
+            color: white;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        .link-button:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 6px 20px rgba(30, 64, 175, 0.4);
+        }
+        .link-button:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4);
+        }
+        
+        /* Estilos para el Popup */
+        .modal {
+            transition: opacity 0.3s ease;
+        }
+        .modal-content {
+            transition: transform 0.3s ease;
+            max-height: 90vh;
+        }
+        
+        .modal-content.bordered {
+             border: 2px solid #c19a32; /* Borde dorado sutil */
+        }
+
+        /* --- ESTILOS TARJETA HOLOGRÁFICA --- */
+        .holographic {
+            position: relative;
+            overflow: hidden;
+            background: transparent; /* El fondo lo da el contenido interior */
+            border-radius: 1.5rem; /* Esquinas redondeadas XL */
+        }
+        .holographic::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 200%;
+            height: 200%;
+            z-index: 1;
+            transform: translate(-50%, -50%);
+            background: conic-gradient(
+                from 0deg,
+                #d4af37, #f4e9e1, #c19a32, #ffffff, #d4af37
+            );
+            animation: rotate-border 8s linear infinite;
+        }
+        .holographic::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 100%;
+            z-index: 2;
+            background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.2) 50%, transparent 65%);
+            transform: translateX(-100%) skewX(-20deg);
+            transition: transform 0.8s ease-in-out;
+        }
+        .holographic-content {
+            position: relative;
+            z-index: 3;
+            background: #ffffff;
+            border-radius: calc(1.5rem - 3px);
+            margin: 3px;
+        }
+        .holographic:hover::before { animation-duration: 2.66s; }
+        .holographic:hover::after { transform: translateX(50%) skewX(-20deg); }
+        @keyframes rotate-border {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        .holographic-text { color: #4a3b31; }
+
+        /* Estilos Carrusel */
+        .carousel-item {
+            display: none;
+            transition: opacity 1s ease-in-out;
+            opacity: 0;
+        }
+        .carousel-item.active {
+            display: block;
+            opacity: 1;
+        }
+        .instruction-icon {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            vertical-align: middle;
+            margin: 0 4px;
+        }
+        
+        /* Estilos Calendario */
+        .calendar-day.disabled {
+            pointer-events: none;
+            opacity: 0.5;
+        }
+        .calendar-day.today {
+            font-weight: bold;
+            background-color: #d4af37 !important;
+            color: white !important;
+        }
+        .calendar-day.selected {
+            background-color: #4a3b31 !important;
+            color: white !important;
+        }
+        .time-slot.selected {
+            background-color: #4a3b31;
+            color: white;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+
+    <!-- Contenedor principal de la tarjeta -->
+    <div class="card-container w-full sm:m-4 sm:rounded-3xl overflow-hidden">
+        
+        <div class="profile-image-container">
+            <!-- Icono Instalar Tarjeta -->
+            <a href="#" id="install-button" class="absolute top-4 left-4 z-10 bg-gradient-to-r from-[#d4af37] to-[#c19a32] p-3 rounded-full text-white hover:brightness-110 transition-all shadow-md" aria-label="Instalar Tarjeta">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><path d="M12 18h.01"/><path d="M12 6v8"/><path d="m9 11 3 3 3-3"/></svg>
+            </a>
+            <!-- Icono Llamar -->
+            <a href="tel:3102245801" class="absolute top-4 right-4 z-10 bg-gradient-to-r from-[#d4af37] to-[#c19a32] p-3 rounded-full text-white hover:brightness-110 transition-all shadow-md" aria-label="Llamar">
+                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </a>
+            
+            <img src="https://i.postimg.cc/43Fcc6x4/Chat-GPT-Image-27-jul-2026-11-53-51-a-m.png" 
+                 alt="Foto de perfil de Noelia Serrano" 
+                 class="profile-image"
+                 onerror="this.onerror=null;this.src='https://placehold.co/400x400/f4e9e1/4a3b31?text=NS';">
+            
+            <div class="profile-overlay p-4 sm:p-6">
+                <h1 class="text-3xl sm:text-4xl font-serif-elegant font-bold mt-2">NOELIA SERRANO</h1>
+                <p class="text-sm tracking-wider uppercase">EJECUTIVO COMERCIAL</p>
+            </div>
+        </div>
+
+        <div class="p-4 sm:p-6 text-center">
+            <h2 class="text-xl font-serif-elegant text-[#4a3b31]">¡Bienvenido/a!</h2>
+            <p class="text-xs text-gray-500 mb-6">Transformamos tus finanzas en oportunidades para crecer</p>
+
+            <div class="space-y-4">
+                <a href="https://wa.me/3102245801" target="_blank" class="link-button flex items-center justify-center w-full p-4 rounded-xl text-base sm:text-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-3"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                    <span>Credito</span>
+                </a>
+
+                <a href="https://wa.me/3102245801" target="_blank" class="link-button flex items-center justify-center w-full p-4 rounded-xl text-base sm:text-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-3"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                    <span>Escríbeme a WhatsApp</span>
+                </a>
+                
+                <a href="https://maps.app.goo.gl/hTn1Fz1G6ZXvPFFq5" target="_blank" class="link-button flex items-center justify-center w-full p-4 rounded-xl text-base sm:text-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-3"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                    <span>Localizacion</span>
+                </a>
+
+                <a href="#" id="save-contact-button" class="link-button flex items-center justify-center w-full p-4 rounded-xl text-base sm:text-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-3"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <span>Guardar Contacto</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="text-center p-4 sm:p-6 pt-2">
+            <a href="mailto:NSERRANO@FGS.CO" class="text-[#4a3b31] hover:text-[#c19a32] transition-colors">NSERRANO@FGS.CO</a>
+        </div>
+    </div>
+
+    <!-- Popup / Modal de Servicios -->
+    <div id="services-modal" class="modal fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+        <div class="modal-content bordered bg-white w-full max-w-md mx-auto transform scale-95 rounded-2xl">
+            <div class="p-4 sm:p-6">
+                <div class="flex justify-between items-start mb-4">
+                    <h3 class="text-xl sm:text-2xl font-serif-elegant text-[#4a3b31]">Portafolio de servicios</h3>
+                    <button id="close-modal-button" class="text-gray-400 hover:text-gray-600 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                </div>
+                <div class="space-y-3 text-[#4a3b31]">
+                    <div class="flex justify-between items-center border-b border-gray-200 pb-2"><span>Libre Inversion</span></div>
+                    <div class="flex justify-between items-center border-b border-gray-200 pb-2"><span>Libranzas</span></div>
+                    <div class="flex justify-between items-center border-b border-gray-200 pb-2"><span>Consulta</span></div>
+                    <div class="flex justify-between items-center"><span>Simulacion de tu credito</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Popup / Modal de Curso -->
+    <div id="course-modal" class="modal fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+        <div class="modal-content bordered bg-white w-full max-w-md mx-auto transform scale-95 rounded-2xl overflow-auto">
+            <div class="relative p-4 sm:p-6 text-center">
+                <button id="close-course-modal-button" class="absolute top-2 right-2 text-gray-400 hover:text-gray-600 transition-colors z-40">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+                
+                <h2 class="text-xl sm:text-3xl font-serif-elegant text-[#4a3b31] mb-2">Transforma tu Pasión en Éxito</h2>
+                <p class="text-gray-600 mb-6 text-sm">Descubre los secretos del diseño gráfico profesional con nuestro curso intensivo.</p>
+
+                <!-- Carousel de Cursos -->
+                <div id="course-carousel" class="relative w-full max-w-sm mx-auto mb-6">
+                    <div class="relative h-56 overflow-hidden rounded-lg shadow-lg">
+                        <div class="carousel-item"><img src="https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=800&auto=format&fit=crop" class="absolute block w-full h-full object-cover" alt="Diseñador trabajando en laptop"></div>
+                        <div class="carousel-item"><img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=800&auto=format&fit=crop" class="absolute block w-full h-full object-cover" alt="Gráficos y analíticas en pantalla"></div>
+                        <div class="carousel-item"><img src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=800&auto=format&fit=crop" class="absolute block w-full h-full object-cover" alt="Código en una laptop"></div>
+                        <div class="carousel-item"><img src="https://images.unsplash.com/photo-1545239351-ef35f43d514b?q=80&w=800&auto=format&fit=crop" class="absolute block w-full h-full object-cover" alt="Bocetos de diseño en un cuaderno"></div>
+                        <div class="carousel-item"><img src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?q=80&w=800&auto=format&fit=crop" class="absolute block w-full h-full object-cover" alt="Escritorio de trabajo con varios dispositivos"></div>
+                        <div class="carousel-item"><img src="https://images.unsplash.com/photo-1542744173-8e7e53415bb0?q=80&w=800&auto=format&fit=crop" class="absolute block w-full h-full object-cover" alt="Reunión de equipo en una oficina"></div>
+                        <div class="carousel-item"><img src="https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?q=80&w=800&auto=format&fit=crop" class="absolute block w-full h-full object-cover" alt="Diseño de interfaz en varios dispositivos"></div>
+                        <div class="carousel-item"><img src="https://images.unsplash.com/photo-1488190211105-8b0e65b80b4e?q=80&w=800&auto=format&fit=crop" class="absolute block w-full h-full object-cover" alt="Persona escribiendo en un diario con una laptop al lado"></div>
+                    </div>
+                    <div id="carousel-indicators" class="absolute z-30 flex space-x-3 -translate-x-1/2 bottom-5 left-1/2"></div>
+                    <button type="button" id="carousel-prev" class="absolute top-0 left-0 z-30 flex items-center justify-center h-full px-4 cursor-pointer group focus:outline-none"><span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/30 group-hover:bg-white/50 group-focus:ring-4 group-focus:ring-white"><svg class="w-4 h-4 text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 6 10"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 1 1 5l4 4"/></svg><span class="sr-only">Previous</span></span></button>
+                    <button type="button" id="carousel-next" class="absolute top-0 right-0 z-30 flex items-center justify-center h-full px-4 cursor-pointer group focus:outline-none"><span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/30 group-hover:bg-white/50 group-focus:ring-4 group-focus:ring-white"><svg class="w-4 h-4 text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 6 10"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 9 4-4-4-4"/></svg><span class="sr-only">Next</span></span></button>
+                </div>
+
+                <div class="space-y-3 text-left mb-6 max-w-sm mx-auto">
+                     <div class="flex items-center"><svg class="w-6 h-6 mr-3 text-[#d4af37] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><span class="text-[#4a3b31] text-sm">Aprende con proyectos del mundo real.</span></div>
+                      <div class="flex items-center"><svg class="w-6 h-6 mr-3 text-[#d4af37] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24" fill-rule="evenodd" clip-rule="evenodd"><path d="M9.48 11.321c-1.336-1.34-1.336-3.51 0-4.85 1.335-1.34 3.502-1.34 4.837 0 1.335 1.34 1.335 3.51 0 4.85-1.335 1.34-3.502 1.34-4.837 0m-3.328 8.441c-1.12-1.123-1.854-2.61-2.122-4.225-.268-1.614.053-3.26.852-4.665.799-1.406 2.016-2.52 3.447-3.176 1.432-.656 3.018-.813 4.567-.442 1.549.37 2.984 1.25 4.072 2.502.836.965 1.403 2.11 1.636 3.341.233 1.23-.01 2.483-.66 3.588-.65 1.104-1.674 1.995-2.904 2.54-1.23.545-2.608.71-3.95.47-1.342-.24-2.584-.9-3.56-1.883l-4.851 4.865a.497.497 0 0 1-.703 0l-.703-.705a.495.495 0 0 1 0-.702z" /></svg><span class="text-[#4a3b31] text-sm">Recibe mentoría personalizada de expertos.</span></div>
+                      <div class="flex items-center"><svg class="w-6 h-6 mr-3 text-[#d4af37] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg><span class="text-[#4a3b31] text-sm">Obtén un certificado con validez profesional.</span></div>
+                </div>
+
+                <a href="#" class="link-button w-full max-w-sm mx-auto p-4 rounded-xl text-lg inline-block">
+                    ¡Quiero Inscribirme Ahora!
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Popup / Modal de Instalación -->
+    <div id="install-modal" class="modal fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+        <div style="background-color: #f4e9e1;" class="modal-content bordered w-full max-w-md mx-auto transform scale-95 rounded-2xl overflow-auto text-[#4a3b31]">
+            <div class="relative p-6">
+                <button id="close-install-modal-button" class="absolute top-2 right-2 text-gray-400 hover:text-[#4a3b31] transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+                <h2 class="text-3xl font-serif-elegant mb-4 text-center">¿Cómo instalar?</h2>
+                <p class="text-center text-gray-600 mb-6 text-sm">Sigue estos pasos para añadir un acceso directo en tu móvil.</p>
+
+                <!-- Instrucciones iOS -->
+                <div class="mb-6 bg-white/50 p-4 rounded-lg">
+                    <h3 class="font-bold text-lg mb-2">En iPhone (Safari)</h3>
+                    <ol class="list-none space-y-3">
+                        <li class="flex items-start">
+                            <span class="w-5 text-right mr-2">1.</span>
+                            <span>Toca el icono de <strong>Compartir</strong><svg class="instruction-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="w-5 text-right mr-2">2.</span>
+                            <span>Busca y selecciona <strong>"Añadir a inicio"</strong><svg class="instruction-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="w-5 text-right mr-2">3.</span>
+                            <span>¡Listo! La tarjeta aparecerá como una app.</span>
+                        </li>
+                    </ol>
+                </div>
+
+                <!-- Instrucciones Android -->
+                 <div class="bg-white/50 p-4 rounded-lg">
+                    <h3 class="font-bold text-lg mb-2">En Android (Chrome)</h3>
+                    <ol class="list-none space-y-3">
+                        <li class="flex items-start">
+                            <span class="w-5 text-right mr-2">1.</span>
+                            <span>Toca los <strong>tres puntos</strong><svg class="instruction-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg></span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="w-5 text-right mr-2">2.</span>
+                            <span>Selecciona <strong>"Instalar aplicación"</strong>.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="w-5 text-right mr-2">3.</span>
+                            <span>Confirma y la tarjeta se añadirá a tu pantalla.</span>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Popup / Modal de QR -->
+    <div id="qr-modal" class="modal fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+        <div style="background-color: #f4e9e1;" class="modal-content bordered w-full max-w-sm mx-auto transform scale-95 rounded-2xl overflow-auto text-[#4a3b31]">
+            <div class="relative p-6 sm:p-8 text-center">
+                 <button id="close-qr-modal-button" class="absolute top-2 right-2 text-gray-400 hover:text-[#4a3b31] transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+                <h2 class="text-xl sm:text-2xl font-serif-elegant mb-4">Comparte mi Tarjeta</h2>
+                <div class="flex justify-center mb-4">
+                     <img id="qr-code-img" src="" alt="Código QR" class="rounded-lg shadow-md bg-white p-2">
+                </div>
+                <p class="text-gray-600 text-sm">Escanea el código para abrir mi tarjeta digital.</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Popup / Modal de Agendamiento -->
+    <div id="agendamiento-modal" class="modal fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+        <div class="modal-content bordered bg-white w-full max-w-sm mx-auto transform scale-95 rounded-2xl overflow-auto text-[#4a3b31]">
+            <div class="relative p-4 sm:p-6">
+                <button id="close-agendamiento-modal-button" class="absolute top-2 right-2 text-gray-400 hover:text-[#4a3b31] transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+                <h2 class="text-xl sm:text-2xl font-serif-elegant mb-4 text-center">Agenda tu Cita</h2>
+                
+                <div id="calendar-container" class="mb-6">
+                    <!-- El calendario se generará aquí -->
+                </div>
+
+                <div id="time-slots-container" class="mb-6 hidden">
+                    <!-- Las horas se generarán aquí -->
+                </div>
+
+                <a href="#" class="link-button w-full p-4 rounded-xl text-lg inline-block text-center">
+                    Confirmar Cita
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const setupModal = (triggerId, modalId, closeButtonId) => {
+            const triggerButton = document.getElementById(triggerId);
+            const modal = document.getElementById(modalId);
+            if (!triggerButton || !modal) return;
+            const modalContent = modal.querySelector('.modal-content');
+            const closeButton = document.getElementById(closeButtonId);
+
+            const openModal = (e) => {
+                e.preventDefault();
+                document.body.style.overflow = 'hidden';
+                modal.classList.remove('opacity-0', 'pointer-events-none');
+                if (modalContent) modalContent.classList.remove('scale-95');
+            };
+
+            const closeModal = () => {
+                document.body.style.overflow = '';
+                if (modalContent) modalContent.classList.add('scale-95');
+                modal.classList.add('opacity-0');
+                setTimeout(() => modal.classList.add('pointer-events-none'), 300);
+            };
+
+            triggerButton.addEventListener('click', openModal);
+            if (closeButton) closeButton.addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+        };
+
+        const setupCarousel = () => {
+            const carousel = document.getElementById('course-carousel');
+            if (!carousel) return;
+
+            const items = carousel.querySelectorAll('.carousel-item');
+            const indicatorsContainer = document.getElementById('carousel-indicators');
+            const prevBtn = document.getElementById('carousel-prev');
+            const nextBtn = document.getElementById('carousel-next');
+            let currentItem = 0;
+            let slideInterval;
+
+            indicatorsContainer.innerHTML = '';
+            items.forEach((_, i) => {
+                const dot = document.createElement('button');
+                dot.setAttribute('type', 'button');
+                dot.classList.add('w-2', 'h-2', 'sm:w-3', 'sm:h-3', 'rounded-full', 'bg-white', 'opacity-50', 'hover:opacity-100', 'transition');
+                dot.addEventListener('click', () => {
+                    showItem(i);
+                    resetInterval();
+                });
+                indicatorsContainer.appendChild(dot);
+            });
+            const indicators = indicatorsContainer.querySelectorAll('button');
+
+            const showItem = (index) => {
+                items.forEach(item => item.classList.remove('active'));
+                indicators.forEach(dot => dot.classList.remove('opacity-100'));
+                
+                currentItem = (index + items.length) % items.length;
+
+                if (items[currentItem]) items[currentItem].classList.add('active');
+                if (indicators[currentItem]) indicators[currentItem].classList.add('opacity-100');
+            };
+            
+            const startInterval = () => {
+                slideInterval = setInterval(() => {
+                    showItem(currentItem + 1);
+                }, 3000);
+            };
+
+            const resetInterval = () => {
+                clearInterval(slideInterval);
+                startInterval();
+            };
+
+            prevBtn.addEventListener('click', () => {
+                showItem(currentItem - 1);
+                resetInterval();
+            });
+            nextBtn.addEventListener('click', () => {
+                showItem(currentItem + 1);
+                resetInterval();
+            });
+
+            showItem(0);
+            startInterval();
+        };
+
+        const setupCalendar = () => {
+            const calendarContainer = document.getElementById('calendar-container');
+            const timeSlotsContainer = document.getElementById('time-slots-container');
+            if (!calendarContainer || !timeSlotsContainer) return;
+
+            let selectedDate = null;
+            let currentDate = new Date();
+            currentDate.setDate(1);
+
+            const renderCalendar = () => {
+                const month = currentDate.getMonth();
+                const year = currentDate.getFullYear();
+                const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+                const firstDayOfMonth = new Date(year, month, 1).getDay();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+                let calendarHTML = `
+                    <div class="flex justify-between items-center mb-4">
+                        <button id="prev-month" class="p-2 rounded-full hover:bg-gray-200 transition-colors">&lt;</button>
+                        <h3 class="font-bold text-lg">${monthNames[month]} ${year}</h3>
+                        <button id="next-month" class="p-2 rounded-full hover:bg-gray-200 transition-colors">&gt;</button>
+                    </div>
+                    <div class="grid grid-cols-7 text-center text-xs text-gray-500 mb-2">
+                        <div>Do</div><div>Lu</div><div>Ma</div><div>Mi</div><div>Ju</div><div>Vi</div><div>Sá</div>
+                    </div>
+                    <div id="calendar-grid" class="grid grid-cols-7 gap-1 text-center">`;
+
+                for (let i = 0; i < firstDayOfMonth; i++) {
+                    calendarHTML += `<div></div>`;
+                }
+
+                const today = new Date();
+
+                for (let i = 1; i <= daysInMonth; i++) {
+                    const dayDate = new Date(year, month, i);
+                    let classes = 'calendar-day p-2 rounded-full cursor-pointer hover:bg-gray-200 text-sm';
+                    
+                    const dayOfWeek = dayDate.getDay();
+                    if (dayOfWeek === 0 || dayOfWeek === 6) { // 0 = Sunday, 6 = Saturday
+                        classes += ' disabled text-gray-300';
+                    } else if (dayDate.setHours(0,0,0,0) < today.setHours(0,0,0,0)) {
+                        classes += ' disabled text-gray-300';
+                    }
+
+                    if (dayDate.setHours(0,0,0,0) === today.setHours(0,0,0,0)) {
+                        classes += ' today';
+                    }
+                     if (selectedDate && dayDate.setHours(0,0,0,0) === selectedDate.setHours(0,0,0,0)) {
+                        classes += ' selected';
+                    }
+                    calendarHTML += `<div class="${classes}" data-date="${year}-${month + 1}-${i}">${i}</div>`;
+                }
+
+                calendarHTML += `</div>
+                    <div id="day-unavailable-notification" class="text-red-500 text-xs text-center mt-2 h-4"></div>
+                `;
+                calendarContainer.innerHTML = calendarHTML;
+                
+                document.getElementById('prev-month').addEventListener('click', () => {
+                    currentDate.setMonth(currentDate.getMonth() - 1);
+                    renderCalendar();
+                });
+                document.getElementById('next-month').addEventListener('click', () => {
+                    currentDate.setMonth(currentDate.getMonth() + 1);
+                    renderCalendar();
+                });
+
+                document.querySelectorAll('.calendar-day').forEach(day => {
+                    day.addEventListener('click', (e) => {
+                         const notification = document.getElementById('day-unavailable-notification');
+                         notification.textContent = ''; // Clear previous message
+                         
+                         if(e.target.classList.contains('disabled')) {
+                             notification.textContent = 'Este día no está disponible.';
+                             setTimeout(() => { notification.textContent = ''; }, 2000);
+                             return;
+                         }
+
+                         const dateParts = e.target.dataset.date.split('-');
+                         selectedDate = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
+                         renderCalendar();
+                         renderTimeSlots();
+                    });
+                });
+            };
+            
+            const renderTimeSlots = () => {
+                const slots = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00'];
+                let slotsHTML = `
+                    <h3 class="text-lg font-bold text-center mb-4 text-[#4a3b31]">Selecciona una hora</h3>
+                    <div class="grid grid-cols-3 gap-2 text-center text-sm">`;
+                slots.forEach(slot => {
+                    slotsHTML += `<div class="time-slot p-2 border rounded-lg cursor-pointer hover:bg-gray-200 transition-colors">${slot}</div>`;
+                });
+                slotsHTML += `</div>`;
+                timeSlotsContainer.innerHTML = slotsHTML;
+                timeSlotsContainer.classList.remove('hidden');
+
+                document.querySelectorAll('.time-slot').forEach(slot => {
+                    slot.addEventListener('click', e => {
+                         document.querySelectorAll('.time-slot').forEach(s => s.classList.remove('selected'));
+                         e.target.classList.add('selected');
+                    });
+                });
+            };
+
+            renderCalendar();
+        };
+
+        const setupSaveContact = () => {
+            const saveButton = document.getElementById('save-contact-button');
+            if (!saveButton) return;
+
+            saveButton.addEventListener('click', (e) => {
+                e.preventDefault();
+
+                // VCF file content
+                const vCard = `BEGIN:VCARD
+VERSION:3.0
+FN:Noelia Serrano
+TEL;TYPE=WORK,VOICE:3102245801
+EMAIL:NSERRANO@FGS.CO
+END:VCARD`;
+
+                // Create a Blob
+                const blob = new Blob([vCard], { type: 'text/vcard;charset=utf-8' });
+
+                // Create a temporary link to trigger the download
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = 'NoeliaSerrano.vcf';
+
+                // Append to body, click, and then remove
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            });
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setupModal('course-button', 'course-modal', 'close-course-modal-button');
+            setupModal('install-button', 'install-modal', 'close-install-modal-button');
+            setupModal('qr-button', 'qr-modal', 'close-qr-modal-button');
+            setupModal('agendamiento-button', 'agendamiento-modal', 'close-agendamiento-modal-button');
+            
+            setupCarousel();
+            setupCalendar();
+            setupSaveContact();
+            
+            const qrImg = document.getElementById('qr-code-img');
+            if (qrImg) {
+                const currentUrl = window.location.href;
+                qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(currentUrl)}`;
+            }
+        });
+    </script>
+
+</body>
+</html>
